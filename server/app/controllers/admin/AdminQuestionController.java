@@ -240,7 +240,8 @@ public final class AdminQuestionController extends CiviFormController {
     String redirectUrl =
         questionForm.getRedirectUrl().isEmpty()
             ? routes.AdminQuestionController.index(Optional.empty()).url()
-            : questionForm.getRedirectUrl();
+            : views.components.ProgramQuestionBank.addNewlyCreatedQuestionIdParam(
+                questionForm.getRedirectUrl(), result.getResult().getId());
     return withSuccessMessage(redirect(redirectUrl), successMessage);
   }
 

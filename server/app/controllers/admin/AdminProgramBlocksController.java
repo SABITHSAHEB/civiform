@@ -206,6 +206,33 @@ public final class AdminProgramBlocksController extends CiviFormController {
     requestChecker.throwIfProgramNotDraft(programId);
 
     try {
+      // Auto-add newly created question to the block if one was just created
+      Optional<String> newQuestionIdParam =
+          request.queryString(views.components.ProgramQuestionBank.NEWLY_CREATED_QUESTION_ID_PARAM);
+      if (newQuestionIdParam.isPresent()) {
+        try {
+          long newQuestionId = Long.parseLong(newQuestionIdParam.get());
+          programService.addQuestionsToBlock(
+              programId,
+              blockId,
+              ImmutableList.of(newQuestionId),
+              settingsManifest.getEnumeratorImprovementsEnabled(request));
+          // Redirect without the newQuestionId parameter to reload the page cleanly
+          return redirect(
+                  views.components.ProgramQuestionBank.addShowQuestionBankParam(
+                      routes.AdminProgramBlocksController.edit(programId, blockId).url()))
+              .flashing(request.flash().data());
+        } catch (NumberFormatException e) {
+          // Invalid question ID format, ignore and continue
+        } catch (services.program.ProgramNotFoundException
+            | services.program.ProgramBlockDefinitionNotFoundException
+            | services.question.exceptions.QuestionNotFoundException
+            | services.program.CantAddQuestionToBlockException e) {
+          // If adding fails, we'll just show the block without the new question
+          // The user can manually add it if needed
+        }
+      }
+
       ProgramDefinition program = programService.getFullProgramDefinition(programId);
       BlockDefinition block = program.getBlockDefinition(blockId);
 

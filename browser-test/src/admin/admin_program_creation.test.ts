@@ -718,6 +718,12 @@ test.describe('program creation', () => {
     await adminPrograms.expectSuccessToast(`question ${questionName} created`)
     await adminPrograms.expectProgramBlockEditPage(programName)
 
+    // Verify the question bank is still open after question creation
+    await expect(page.locator('.cf-question-bank-panel')).toBeVisible()
+
+    // Verify the first question was automatically added to the block
+    await adminPrograms.expectQuestionCardWithLabel(questionName, questionName)
+
     await page.click('#create-question-button')
     await page.click('#create-text-question')
     await waitForPageJsLoad(page)
@@ -736,24 +742,23 @@ test.describe('program creation', () => {
       `question ${universalQuestionName} created`,
     )
     await adminPrograms.expectProgramBlockEditPage(programName)
-    await validateScreenshot(
-      page.locator('.cf-question-bank-panel'),
-      'question-bank-with-created-question',
-      {fullPage: false},
+
+    // Verify the question bank is still open
+    await expect(page.locator('.cf-question-bank-panel')).toBeVisible()
+
+    // Verify both questions are now in the block (automatically added)
+    await adminPrograms.expectQuestionCardWithLabel(questionName, questionName)
+    await adminPrograms.expectQuestionCardWithLabel(
+      universalQuestionName,
+      universalQuestionName,
     )
 
+    // Verify questions exist in the system
     await adminQuestions.expectDraftQuestionExist(questionName, questionText)
     await adminQuestions.expectDraftQuestionExist(
       universalQuestionName,
       universalQuestionText,
     )
-    // Ensure the question can be added from the question bank.
-    await adminPrograms.editProgramBlock(programName, 'dummy description', [
-      questionName,
-    ])
-    await adminPrograms.editProgramBlock(programName, 'new dummy description', [
-      universalQuestionName,
-    ])
   })
 
   test('edit question from program screen', async ({
